@@ -1,0 +1,112 @@
+
+services:
+  # Development Backend
+  backend-dev:
+    build:
+      context: ./backend
+    container_name: aegispay-dev
+    restart: unless-stopped
+    environment:
+      APP_ENV: dev
+      PORT: 3001
+      DB_HOST: mysql
+      DB_USER: root
+      DB_PASSWORD: root123
+      DB_NAME: dev_db
+    ports:
+      - "3001:3001"
+    volumes:
+      - ./backend:/app
+      - dev_node_modules:/app/node_modules
+    command: npm run dev
+    networks:
+      - aegis_net
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  # Testing Backend
+  backend-testing:
+    build:
+      context: ./backend
+    container_name: aegispay-testing
+    restart: unless-stopped
+    environment:
+      APP_ENV: testing
+      PORT: 3002
+      DB_HOST: mysql
+      DB_USER: root
+      DB_PASSWORD: root123
+      DB_NAME: testing_db
+    ports:
+      - "3002:3002"
+    volumes:
+      - ./backend:/app
+      - testing_node_modules:/app/node_modules
+    command: npm start
+    networks:
+      - aegis_net
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  # Staging Backend
+  backend-staging:
+    build:
+      context: ./backend
+    container_name: aegispay-staging
+    restart: unless-stopped
+    environment:
+      APP_ENV: staging
+      PORT: 3003
+      DB_HOST: mysql
+      DB_USER: root
+      DB_PASSWORD: root123
+      DB_NAME: staging_db
+    ports:
+      - "3003:3003"
+    volumes:
+      - ./backend:/app
+      - staging_node_modules:/app/node_modules
+    command: npm start
+    networks:
+      - aegis_net
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  # Central MySQL Database Engine
+  mysql:
+    image: mysql:8.0
+    container_name: aegispay-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root123
+      MYSQL_DATABASE: dev_db
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./mysql/init:/docker-entrypoint-initdb.d
+    networks:
+      - aegis_net
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - mysqladmin ping -h localhost -uroot -p"$${MYSQL_ROOT_PASSWORD}"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+# Named Volumes
+volumes:
+  mysql_data:
+  dev_node_modules:
+  testing_node_modules:
+  staging_node_modules:
+
+# Custom Network
+networks:
+  aegis_net:
+    driver: bridge
+
